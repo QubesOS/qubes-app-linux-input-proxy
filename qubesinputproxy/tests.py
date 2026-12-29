@@ -432,6 +432,30 @@ class TC_00_InputProxy(ExtraTestCase):
             self.assertEvent(['RawKeyPress', '22', {}])
             self.assertEvent(['RawKeyRelease', '22', {}])
 
+    def test_045_keyboard_deny_other_buttons(self):
+        """Keyboard and mouse combined device trying to send other buttons"""
+        self.allow_service('qubes.InputKeyboard')
+        # BTN_MIDDLE turns off libinput's middle button emulation, which
+        # would drop BTN_0 on its own
+        self.setUpDevice(
+            mouse_events + keyboard_events + ['BTN_MIDDLE', 'BTN_0'])
+        dev_name = '{}: {}'.format(
+            self.vm.name if hasattr(self, 'vm') else 'remote',
+            'Test input device')
+        self.find_device_and_start_listener('pointer:' + dev_name)
+        self.emit_click('BTN_0')
+        self.assertNoEvent(msg="buttons other than mouse should be denied")
+        self.emit_click('BTN_LEFT')
+
+        self.assertEvent(['RawButtonPress', '1', {}])
+        self.assertEvent(['RawButtonRelease', '1', {}])
+
+        self.find_device_and_start_listener('keyboard:' + dev_name)
+        self.emit_click('KEY_A')
+
+        self.assertEvent(['RawKeyPress', '38', {}])
+        self.assertEvent(['RawKeyRelease', '38', {}])
+
     def test_050_mouse_late_attach(self):
         """Test reattach at user login/GUI start - #1930"""
         if not hasattr(self, 'vm'):
