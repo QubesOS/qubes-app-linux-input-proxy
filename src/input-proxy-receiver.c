@@ -481,7 +481,7 @@ int parse_options(struct options *opt, int argc, char **argv) {
         { "verbose",   0, 0, 'v' },
         { 0 }
     };
-    int o;
+    int o, i;
 
     memset(opt, 0, sizeof(*opt));
     opt->name = NULL;
@@ -509,7 +509,15 @@ int parse_options(struct options *opt, int argc, char **argv) {
                 LONG_SET_BIT(opt->caps.evbit, EV_KEY);
                 LONG_SET_BIT(opt->caps.evbit, EV_LED);
                 /* TODO: some configuration for that */
-                memset(opt->caps.keybit, 0xff, sizeof(opt->caps.keybit));
+                /* Key codes only: --mouse and --tablet allow the buttons
+                 * they need. Newer kernels put more buttons after
+                 * BTN_DPAD_RIGHT. */
+                for (i = KEY_ESC; i < BTN_TRIGGER_HAPPY; i++) {
+                    if ((i >= BTN_MISC && i < KEY_OK) ||
+                            (i >= BTN_DPAD_UP && i < KEY_ALS_TOGGLE))
+                        continue;
+                    LONG_SET_BIT(opt->caps.keybit, i);
+                }
                 memset(opt->caps.ledbit, 0xff, sizeof(opt->caps.ledbit));
                 break;
             case 't':
