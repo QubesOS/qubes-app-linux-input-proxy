@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# the [^...] patterns below must match bytes, not locale-dependent ranges
+export LC_ALL=C
+
 dev="$1"
 output="$2"
 
@@ -11,6 +14,10 @@ product="$(grep ^PRODUCT= "$sysfs_path")"
 product="${product#*=}"
 product="${product//\"/}"
 product="${product//\//-}"
+# the output is read by systemd as EnvironmentFile and used as a qrexec
+# argument: allow only characters that are safe in both, the device controls
+# some of these values (for example the serial number)
+product="${product//[^A-Za-z0-9_.-]/_}"
 
 port="$(grep ^PHYS= "$sysfs_path")"
 # by default include also physical port (if known), but allow opt-out
@@ -18,7 +25,7 @@ if [ -n "$port" ] && ! [ -e /run/qubes-service/input-proxy-exclude-port ]; then
     port="${port#*=}"
     port="${port//\"/}"
     port="${port%/*}"
-    port="${port//:/_}"
+    port="${port//[^A-Za-z0-9_.-]/_}"
     # separate port from device with '+'
     port="${port}+"
 else
@@ -31,7 +38,7 @@ if [ -n "$uniq" ] && ! [ -e /run/qubes-service/input-proxy-exclude-serial ]; the
     uniq="${uniq#*=}"
     uniq="${uniq//\"/}"
     uniq="${uniq%/*}"
-    uniq="${uniq//:/_}"
+    uniq="${uniq//[^A-Za-z0-9_.-]/_}"
     # separate serial from device with '+'
     uniq="+${uniq}"
 else
